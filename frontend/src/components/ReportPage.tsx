@@ -12,6 +12,9 @@ const ReportPage: React.FC = () => {
       return;
     }
 
+    console.log("Keycloak token:", keycloak.token);
+    console.log("Token parsed:", keycloak.tokenParsed);
+
     try {
       setLoading(true);
       setError(null);
@@ -22,7 +25,28 @@ const ReportPage: React.FC = () => {
         }
       });
 
-      
+      if (!response.ok) {
+        throw new Error(`Error ${response.status}: ${response.statusText}`);
+      }
+
+      console.log("HTTP status:", response.status);
+
+      // Получаем CSV-файл
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+
+      // Имя файла: report_user_YYYY-MM-DD.csv
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const username = keycloak.tokenParsed?.preferred_username || 'user';
+      a.download = `report_${username}_${dateStr}.csv`;
+
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
     } finally {
